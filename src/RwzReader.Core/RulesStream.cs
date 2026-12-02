@@ -7,6 +7,7 @@ public sealed class RulesStream
 {
     public const int HeaderLength = 0x2C;
     public const int FooterThreshold = 24;
+    public const int MinimumRuleBytes = 29;
 
     public byte[] Header { get; private set; } = new byte[HeaderLength];
 
@@ -48,31 +49,52 @@ public sealed class RulesStream
         stream._countExtended = countBytes > 2;
         pos += countBytes;
 
-        if (bytes.Length - pos >= 4)
+        if (count > 0 && bytes.Length - pos >= 4)
         {
             uint firstStamp = BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(pos, 4)) & 0x00FFFFFF;
             if (firstStamp is < 960_706 or > 0x160000)
             {
-                throw new RwzFormatException(
+                throw new RwzUnsupportedGenerationException(
                     $"Kein modernes RWZ-Format (Generation G2) erkannt: Versionsstempel 0x{firstStamp:X}. " +
                     "Exporte für Outlook 98/2000 werden nicht unterstützt.");
             }
         }
 
-        while (bytes.Length - pos > FooterThreshold)
+        while (pos < bytes.Length && stream.Rules.Count < count)
         {
             int ruleStart = pos;
+            int remaining = bytes.Length - pos;
+            if (remaining < MinimumRuleBytes)
+            {
+                warnings.Add(new ParseWarning(ParseWarningKind.TruncatedRule, ruleStart,
+                    "Zu wenig Bytes für einen weiteren Regel-Record; Rest als Trailer bewahrt."));
+                break;
+            }
+
+            uint stamp = BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(pos, 4)) & 0x00FFFFFF;
+            if (stamp is < 960_706 or > 0x160000)
+            {
+                warnings.Add(new ParseWarning(ParseWarningKind.TrailerUnexpected, ruleStart,
+                    "Bytefolge vor Regelende sieht nicht wie ein Regel-Record aus; Rest als Trailer bewahrt."));
+                break;
+            }
+
             Rule? rule = null;
             byte[]? descriptor = null;
             try
             {
                 rule = ParseRule(bytes, ref pos, warnings, ruleStart, out descriptor);
             }
+            catch (RwzUnsupportedGenerationException)
+            {
+                throw;
+            }
             catch (RwzFormatException)
             {
                 pos = ruleStart;
                 warnings.Add(new ParseWarning(ParseWarningKind.TruncatedRule, ruleStart,
                     "Unvollständiger Regel-Record am Dateiende; Rest als Trailer bewahrt."));
+                break;
             }
 
             if (rule is not null)
@@ -148,13 +170,13 @@ public sealed class RulesStream
 
         if ((rule.VersionStamp & 0x00FFFFFF) < 1_000_000)
         {
-            throw new RwzFormatException(
+            throw new RwzUnsupportedGenerationException(
                 $"Regel mit Versionsstempel 0x{rule.VersionStamp:X} (Format vor Outlook 2002) wird nicht unterstützt.");
         }
 
         bool unicode = true;
-        (rule.Name, int nameHeaderBytes) = ReadPrefixedString(bytes, pos, unicode);
-        pos += nameHeaderBytes + rule.Name.Length * (unicode ? 2 : 1);
+        (rule.Name, int nameBytesConsumed) = ReadPrefixedString(bytes, pos, unicode);
+        pos += nameBytesConsumed;
 
         if (bytes.Length - pos < 20 + 4)
         {
@@ -454,7 +476,13 @@ public sealed class RulesStream
             throw new ArgumentOutOfRangeException(nameof(index));
         }
 
-        Rules[index].Name = newName.Trim();
+        var trimmed = newName.Trim();
+        if (trimmed.Length > Rule.MaxNameLength)
+        {
+            throw new RwzFormatException($"Regelname überschreitet das Limit von {Rule.MaxNameLength} Zeichen.");
+        }
+
+        Rules[index].Name = trimmed;
         MarkDirty();
     }
 
