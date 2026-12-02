@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>RwzReader.Cli</RootNamespace>
+    <AssemblyName>rwzreader</AssemblyName>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../RwzReader.Core/RwzReader.Core.csproj" />
+    <ProjectReference Include="../RwzReader.Outlook/RwzReader.Outlook.csproj" />
+  </ItemGroup>
+
+</Project>

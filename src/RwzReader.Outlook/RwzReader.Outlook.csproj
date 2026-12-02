@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>RwzReader.Outlook</RootNamespace>
+    <AssemblyName>RwzReader.Outlook</AssemblyName>
+    <Description>Outlook COM access via late binding (no PIA, x86/x64 neutral).</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../RwzReader.Core/RwzReader.Core.csproj" />
+  </ItemGroup>
+
+</Project>
