@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>RwzReader.Core</RootNamespace>
+    <AssemblyName>RwzReader.Core</AssemblyName>
+    <Description>RWZ (Outlook rules export) parser and writer. No UI or Outlook dependencies.</Description>
+  </PropertyGroup>
+
+</Project>
