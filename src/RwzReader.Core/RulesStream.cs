@@ -486,6 +486,33 @@ public sealed class RulesStream
         MarkDirty();
     }
 
+    public void MoveRulesTo(IReadOnlyList<int> indexes, int targetIndex)
+    {
+        ArgumentNullException.ThrowIfNull(indexes);
+        if (indexes.Count == 0 || targetIndex < 0 || targetIndex > Rules.Count)
+        {
+            return;
+        }
+
+        var items = indexes.Order().Select(i => Rules[i]).ToList();
+        if (items.Count == 0)
+        {
+            return;
+        }
+
+        foreach (int index in indexes.Order().Reverse())
+        {
+            Rules.RemoveAt(index);
+        }
+
+        for (int i = 0; i < items.Count; i++)
+        {
+            Rules.Insert(Math.Min(targetIndex + i, Rules.Count), items[i]);
+        }
+
+        MarkDirty();
+    }
+
     private void MarkDirty()
     {
         IsDirty = true;

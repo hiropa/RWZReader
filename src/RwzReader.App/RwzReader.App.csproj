@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>RwzReader.App</RootNamespace>
+    <AssemblyName>RwzReader</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <ApplicationIcon></ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../RwzReader.Core/RwzReader.Core.csproj" />
+    <ProjectReference Include="../RwzReader.Outlook/RwzReader.Outlook.csproj" />
+  </ItemGroup>
+
+</Project>

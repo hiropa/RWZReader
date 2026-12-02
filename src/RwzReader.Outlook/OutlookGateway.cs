@@ -80,8 +80,9 @@ public sealed class OutlookGateway : IDisposable
         {
             try
             {
-                return (string)_session!.GetType().InvokeMember("CurrentUser",
-                    System.Reflection.BindingFlags.GetProperty, null, _session, null)!.ToString() ?? "Outlook";
+                var currentUser = _session!.GetType().InvokeMember("CurrentUser",
+                    System.Reflection.BindingFlags.GetProperty, null, _session, null);
+                return currentUser?.ToString() ?? "Outlook";
             }
             catch
             {
@@ -161,6 +162,11 @@ public sealed class OutlookGateway : IDisposable
 
     public void Dispose()
     {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
         if (_session is not null && Marshal.IsComObject(_session))
         {
             Marshal.ReleaseComObject(_session);

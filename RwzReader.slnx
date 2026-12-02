@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/RwzReader.App/RwzReader.App.csproj" />
+    <Project Path="src/RwzReader.Cli/RwzReader.Cli.csproj" />
+    <Project Path="src/RwzReader.Core/RwzReader.Core.csproj" />
+    <Project Path="src/RwzReader.Outlook/RwzReader.Outlook.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/RwzReader.Core.Tests/RwzReader.Core.Tests.csproj" />
+  </Folder>
+</Solution>

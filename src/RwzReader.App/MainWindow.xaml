@@ -1,0 +1,158 @@
+<Window x:Class="RwzReader.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="RWZReader – Outlook-Regeln verwalten"
+        Width="1100" Height="720"
+        Background="{DynamicResource WindowBackground}"
+        Foreground="{DynamicResource TextForeground}">
+    <Window.Resources>
+        <Style TargetType="Button">
+            <Setter Property="Background" Value="{DynamicResource ButtonBackground}"/>
+            <Setter Property="Foreground" Value="{DynamicResource ButtonForeground}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ButtonBorder}"/>
+            <Setter Property="Padding" Value="10,5"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+            <Setter Property="MinWidth" Value="72"/>
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="Background" Value="{DynamicResource InputBackground}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextForeground}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ButtonBorder}"/>
+            <Setter Property="Padding" Value="6,4"/>
+        </Style>
+        <Style TargetType="DataGrid">
+            <Setter Property="Background" Value="{DynamicResource PanelBackground}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextForeground}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource GridLineBrush}"/>
+            <Setter Property="RowBackground" Value="Transparent"/>
+            <Setter Property="AlternatingRowBackground" Value="{DynamicResource RowHoverBrush}"/>
+            <Setter Property="GridLinesVisibility" Value="Horizontal"/>
+            <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource GridLineBrush}"/>
+            <Setter Property="AutoGenerateColumns" Value="False"/>
+            <Setter Property="CanUserAddRows" Value="False"/>
+            <Setter Property="CanUserDeleteRows" Value="False"/>
+            <Setter Property="SelectionMode" Value="Extended"/>
+            <Setter Property="SelectionUnit" Value="FullRow"/>
+            <Setter Property="IsReadOnly" Value="True"/>
+            <Setter Property="HeadersVisibility" Value="Column"/>
+        </Style>
+    </Window.Resources>
+
+    <DockPanel>
+        <ToolBarTray DockPanel.Dock="Top" Background="{DynamicResource PanelBackground}">
+            <ToolBar Band="0" BandIndex="0" Background="{DynamicResource PanelBackground}" Foreground="{DynamicResource TextForeground}">
+                <Button Content="RWZ öffnen…" Command="{Binding OpenFileCommand}"/>
+                <Button Content="Speichern unter…" Command="{Binding SaveFileAsCommand}"/>
+                <Separator/>
+                <Button Content="Aus Outlook laden" Command="{Binding LoadFromOutlookCommand}"/>
+                <Button Content="Nach Outlook schreiben" Command="{Binding SaveToOutlookCommand}"/>
+                <Button Content="Backup exportieren…" Command="{Binding ExportBackupCommand}"/>
+                <Separator/>
+                <Button Content="▲ Auf" Command="{Binding MoveUpCommand}"
+                        CommandParameter="{Binding SelectedItems, ElementName=RulesGrid}"/>
+                <Button Content="▼ Ab" Command="{Binding MoveDownCommand}"
+                        CommandParameter="{Binding SelectedItems, ElementName=RulesGrid}"/>
+                <Button Content="Markierte sortieren (A→Z)" Command="{Binding SortSelectedCommand}"
+                        CommandParameter="{Binding SelectedItems, ElementName=RulesGrid}"/>
+                <Button Content="Alle sortieren (A→Z)" Command="{Binding SortAllByNameCommand}"/>
+                <Separator/>
+                <Button Content="Aktiv/Inaktiv" Command="{Binding ToggleEnabledCommand}"/>
+                <Button Content="Umbenennen" Command="{Binding RenameCommand}"/>
+                <Button Content="Duplizieren" Command="{Binding DuplicateCommand}"/>
+                <Button Content="Löschen" Command="{Binding DeleteCommand}"/>
+                <Separator/>
+                <Button Content="Dark/Light" Command="{Binding ToggleThemeCommand}"/>
+            </ToolBar>
+        </ToolBarTray>
+
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <Grid Grid.Row="0" Margin="8,8,8,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBox Grid.Column="0" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged, Delay=150}"
+                         ToolTip="Suche in Name, Bedingungen und Aktionen"/>
+                <TextBlock Grid.Column="1" Text="Suchen/Filtern" VerticalAlignment="Center" Margin="8,0,0,0"
+                           Foreground="{DynamicResource TextForeground}"/>
+            </Grid>
+
+            <Grid Grid.Row="1" Margin="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*"/>
+                    <ColumnDefinition Width="5"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <DataGrid x:Name="RulesGrid" Grid.Column="0" ItemsSource="{Binding RulesView}"
+                          SelectedItem="{Binding SelectedRule}"
+                          AllowDrop="True"
+                          PreviewMouseLeftButtonDown="OnGridMouseLeftButtonDown"
+                          PreviewMouseMove="OnGridMouseMove"
+                          DragOver="OnGridDragOver"
+                          Drop="OnGridDrop"
+                          CellStyle="{x:Null}">
+                    <DataGrid.RowStyle>
+                        <Style TargetType="DataGridRow">
+                            <Setter Property="Foreground" Value="{DynamicResource TextForeground}"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasProblems}" Value="True">
+                                    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}"/>
+                                    <Setter Property="ToolTip" Value="{Binding ProblemText}"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Enabled}" Value="False">
+                                    <Setter Property="Opacity" Value="0.55"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.RowStyle>
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="#" Binding="{Binding Index, Mode=OneWay}" Width="40"/>
+                        <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*"/>
+                        <DataGridTextColumn Header="Status" Binding="{Binding StatusText}" Width="80"/>
+                        <DataGridTextColumn Header="Typ" Binding="{Binding TypeText}" Width="70"/>
+                        <DataGridTextColumn Header="Bedingungen" Binding="{Binding ConditionSummary}" Width="2*"/>
+                        <DataGridTextColumn Header="Aktionen" Binding="{Binding ActionSummary}" Width="2*"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Stretch"
+                              Background="{DynamicResource GridLineBrush}"/>
+
+                <Border Grid.Column="2" Background="{DynamicResource PanelBackground}" Padding="12" CornerRadius="4">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <TextBlock Text="Details" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,8"
+                                       Foreground="{DynamicResource TextForeground}"/>
+                            <TextBlock Text="{Binding SelectedRule.Name}" FontSize="14" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,8"/>
+                            <ItemsControl ItemsSource="{Binding SelectedRule.ProblemLines}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding}" Foreground="{DynamicResource ErrorBrush}" TextWrapping="Wrap"/>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="{Binding SelectedRule.DetailText}" TextWrapping="Wrap" FontFamily="Consolas"
+                                       Foreground="{DynamicResource TextForeground}"/>
+                            <TextBlock Text="Hex-Vorschau (Elementblock, max. 256 Byte):" Margin="0,12,0,4"
+                                       Foreground="{DynamicResource TextForeground}"/>
+                            <TextBox Text="{Binding SelectedRule.HexPreview, Mode=OneWay}" IsReadOnly="True"
+                                     TextWrapping="Wrap" FontFamily="Consolas" FontSize="11" MaxHeight="200"
+                                     VerticalScrollBarVisibility="Auto"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
+            </Grid>
+
+            <Border Grid.Row="2" Background="{DynamicResource PanelBackground}" Padding="8,4">
+                <TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource StatusForeground}"/>
+            </Border>
+        </Grid>
+    </DockPanel>
+</Window>
